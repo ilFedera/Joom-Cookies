@@ -77,17 +77,6 @@ CREATE TABLE IF NOT EXISTS `#__joomcookies_findings` (
   KEY `idx_type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `#__joomcookies_migrations` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(64) NOT NULL,
-  `ran_at` datetime NOT NULL,
-  `checksum` varchar(64) NOT NULL DEFAULT '',
-  `reversible` tinyint unsigned NOT NULL DEFAULT 1,
-  `payload` mediumtext,
-  PRIMARY KEY (`id`),
-  KEY `idx_name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS `#__joomcookies_scan_queue` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `scan_id` int unsigned NOT NULL,

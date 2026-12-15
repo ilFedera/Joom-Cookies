@@ -635,3 +635,132 @@ html.jck-prefs-open {
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* Background videos (uk-cover): keep the section clean while blocked. */
+.jck-embed--bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: transparent;
+}
+
+.jck-embed--bg iframe {
+  width: 100%;
+  height: 100%;
+}
+
+/* Blocked embeds inside YOOtheme grid/panel cards must never overflow the card. */
+.uk-grid .jck-embed,
+.uk-panel .jck-embed {
+  max-width: 100%;
+}
+
+.jck-embed--generic .jck-embed__surface {
+  min-height: 0;
+}
+
+/* YOOtheme Video element poster image merged into the JoomCookies placeholder */
+.jck-poster-hidden,
+[data-jck-poster-hidden="1"] {
+  display: none !important;
+}
+
+/* Consent granted facade: show clean thumbnail + Play button only (no text overlay) */
+.jck-embed--ready {
+  cursor: pointer;
+}
+
+.jck-embed--ready .jck-embed__title,
+.jck-embed--ready .jck-embed__text,
+.jck-embed--ready .jck-embed__actions {
+  display: none !important;
+}
+
+.jck-embed--ready .jck-embed__surface::after {
+  background: rgba(15, 23, 42, 0.15);
+  transition: background 0.25s ease;
+}
+
+.jck-embed--ready:hover .jck-embed__surface::after {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+/* Inline button next to form submit when Google reCAPTCHA is blocked by cookie preferences */
+.jck-submit-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.75rem !important;
+}
+
+.jck-submit-row > .cf-btn,
+.jck-submit-row > button[type="submit"],
+.jck-submit-row > input[type="submit"] {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+
+.jck-recaptcha-cta {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100%;
+  align-items: center;
+  margin: 0 !important;
+  vertical-align: middle;
+}
+
+.jck-recaptcha-cta[hidden] {
+  display: none !important;
+}
+
+.jck-recaptcha-cta__btn {
+  appearance: none;
+  display: inline-flex !important;
+  width: auto !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.35rem !important;
+  min-height: 2.75rem;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: linear-gradient(135deg, #f7c73e 0%, #e5a712 100%) !important;
+  color: #102238 !important;
+  font: inherit;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(239, 185, 35, 0.35) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jck-recaptcha-cta__btn:hover,
+.jck-recaptcha-cta__btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(239, 185, 35, 0.5) !important;
+}
+
+.jck-recaptcha-cta__btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.jck-submit-locked {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #joomcookies-root .jck-switch__ui::after {
+    transition: none;
+  }
+}

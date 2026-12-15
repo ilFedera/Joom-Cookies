@@ -134,7 +134,20 @@ final class HtmlGuard
             return $full;
         }
 
+        // Lazy loaders (YOOtheme, UIkit, LiteSpeed) may keep the URL in data-src.
         $src = $this->attribute($attributes, 'src');
+
+        if ($src === '' || $src === 'about:blank') {
+            foreach (['data-src', 'data-lazy-src', 'data-litespeed-src'] as $lazy) {
+                $candidate = $this->attribute($attributes, $lazy);
+
+                if ($candidate !== '') {
+                    $src = $candidate;
+                    break;
+                }
+            }
+        }
+
         $hit = $src !== '' ? $this->registry->matchFrame($src) : null;
 
         if ($hit === null) {
@@ -151,7 +164,9 @@ final class HtmlGuard
         $title   = $this->attribute($attributes, 'title');
         $videoId = YoutubeEmbed::videoId($src);
 
-        if ($videoId !== null) {
+        $isBackground = preg_match('/\s(?:data-)?uk-cover(?=[\s=>\/]|$)/i', $attributes) === 1;
+
+        if ($videoId !== null && !$isBackground) {
             return $this->youtubePlaceholder($videoId, $title, '16 / 9', $attributes);
         }
 
@@ -206,26 +221,57 @@ final class HtmlGuard
      */
     private function genericPlaceholder(array $hit, string $src, string $title, string $originalAttrs = ''): string
     {
+        $attrs   = $this->safeIframeAttrs($originalAttrs);
         $payload = htmlspecialchars(json_encode([
             'src'        => $src,
             'title'      => $title,
-            'attrs'      => $this->safeIframeAttrs($originalAttrs),
+            'attrs'      => $attrs,
             'category'   => $hit['category'],
             'service'    => $hit['id'],
         ], JSON_UNESCAPED_SLASHES) ?: '{}', ENT_QUOTES, 'UTF-8');
 
         $label = htmlspecialchars((string) ($this->options['embed_blocked_label'] ?? 'External content blocked'), ENT_QUOTES, 'UTF-8');
         $btn   = htmlspecialchars((string) ($this->options['embed_load_label'] ?? 'Load content'), ENT_QUOTES, 'UTF-8');
-        $name  = htmlspecialchars((string) $hit['id'], ENT_QUOTES, 'UTF-8');
+        $help  = htmlspecialchars((string) ($this->options['embed_help'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $name  = htmlspecialchars((string) ($hit['name'] ?? $hit['id']), ENT_QUOTES, 'UTF-8');
+        $id    = htmlspecialchars((string) $hit['id'], ENT_QUOTES, 'UTF-8');
+        $ratio = $this->ratioFromAttrs($attrs);
+
+        // Background videos (uk-cover) must not show a text box over the section.
+        if (isset($attrs['uk-cover']) || isset($attrs['data-uk-cover'])) {
+            return '<div class="jck-embed jck-embed--generic jck-embed--bg" data-jck-embed="1" data-jck-category="'
+                . htmlspecialchars((string) $hit['category'], ENT_QUOTES, 'UTF-8')
+                . '" data-jck-service="' . $id . '" data-jck-iframe="' . $payload . '" aria-hidden="true"></div>';
+        }
 
         return '<div class="jck-embed jck-embed--generic" data-jck-embed="1" data-jck-category="'
             . htmlspecialchars((string) $hit['category'], ENT_QUOTES, 'UTF-8')
-            . '" data-jck-service="' . $name . '" data-jck-iframe="' . $payload . '"'
-            . ' role="group" aria-label="' . $label . '">'
-            . '<div class="jck-embed__panel"><p class="jck-embed__title">' . $label . '</p>'
-            . '<p class="jck-embed__text">' . $name . '</p>'
+            . '" data-jck-service="' . $id . '" data-jck-iframe="' . $payload . '"'
+            . ' style="--jck-ratio:' . htmlspecialchars($ratio, ENT_QUOTES, 'UTF-8') . '"'
+            . ' role="group" aria-label="' . $label . ' – ' . $name . '">'
+            . '<div class="jck-embed__surface"><div class="jck-embed__panel">'
+            . '<span class="jck-embed__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span>'
+            . '<p class="jck-embed__title">' . $label . ' (' . $name . ')</p>'
+            . ($help !== '' ? '<p class="jck-embed__text">' . $help . '</p>' : '')
+            . '<div class="jck-embed__actions">'
             . '<button type="button" class="jck-embed__button" data-jck-load-embed="1">' . $btn . '</button>'
-            . '</div></div>';
+            . '</div></div></div></div>';
+    }
+
+    /**
+     * @param  array<string, string>  $attrs
+     */
+    private function ratioFromAttrs(array $attrs): string
+    {
+        $w = (int) ($attrs['width'] ?? 0);
+        $h = (int) ($attrs['height'] ?? 0);
+
+        // Only trust sensible pixel sizes; percentages or tiny values fall back to 16:9.
+        if ($w >= 100 && $h >= 60 && !str_contains((string) ($attrs['width'] ?? ''), '%')) {
+            return $w . ' / ' . $h;
+        }
+
+        return '16 / 9';
     }
 
     private function isRecaptchaService(string $id): bool
@@ -378,6 +424,13 @@ final class HtmlGuard
 
             if ($value !== '') {
                 $out[$name] = $value;
+            }
+        }
+
+        // YOOtheme/UIkit flags are often valueless (uk-responsive, uk-video, uk-cover).
+        foreach (['uk-responsive', 'uk-video', 'uk-cover', 'data-uk-responsive', 'data-uk-video', 'data-uk-cover'] as $flag) {
+            if (preg_match('/\s' . preg_quote($flag, '/') . '(?=[\s=>\/]|$)/i', $attributes) === 1) {
+                $out[$flag] = $this->attribute($attributes, $flag);
             }
         }
 

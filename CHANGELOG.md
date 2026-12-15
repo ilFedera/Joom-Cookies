@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.21
+- Moduli protetti da reCAPTCHA (Convert Forms, ecc.): bottone «Attiva cookie reCAPTCHA per inviare» affiancato in linea (lex, width: auto) accanto al tasto d'invio e intercettazione del submit quando i Contenuti esterni sono bloccati.
+- Modalità Facade (Click-to-Play) nativa per YouTube: a consenso approvato mostra la miniatura pulita con il pulsante Play senza i testi di YouTube e carica l'`<iframe>` con `autoplay=1` solo al clic.
+- Unione automatica del Poster Image del Video element di YOOtheme dentro il placeholder 16:9 senza immagini duplicate.
+
+## 2.2.20
+- Rimossa la migrazione dal plugin V1 (servizio, controller, stringhe, test); la tabella `#__joomcookies_migrations` viene eliminata all'aggiornamento.
+- Blocco video ampliato: Vimeo (anche vimeo.com), Dailymotion, Twitch, Wistia, Facebook video; iframe con `data-src` (lazy load); link lightbox UIkit/YOOtheme verso video bloccati finché non si concede il consenso; iframe video creati dinamicamente sostituiti da placeholder.
+- Integrazione nativa Poster Image YOOtheme e modalità Facade (Click-to-Play): l'immagine poster del Video element viene unita al placeholder senza duplicazioni; a consenso approvato i video YouTube con miniatura mostrano solo la miniatura pulita e il pulsante Play (senza i testi di YouTube) e avviano l'`<iframe>` con `autoplay=1` al clic.
+- Moduli protetti da reCAPTCHA (Convert Forms, ecc.): quando i Contenuti esterni sono bloccati compare accanto al tasto d'invio il bottone «Attiva cookie reCAPTCHA per inviare» e l'invio viene intercettato aprendo direttamente le preferenze cookie.
+- Placeholder generico con nome servizio, testo di aiuto, proporzioni da width/height e supporto `uk-responsive`/`uk-video`; video di sfondo (`uk-cover`) senza riquadro di testo.
+- UX: il banner non modale (bottom/top/box) non intrappola più il focus da tastiera; `aria-modal` corretto; testi YouTube non più hardcoded.
+
 ## 2.2.19
 - Il consenso ai Contenuti esterni attiva tutti i player YouTube presenti nella pagina.
 

@@ -8,7 +8,6 @@
 \defined('_JEXEC') or die;
 
 use JoomCookies\Component\Joomcookies\Administrator\Service\DefaultCopy;
-use JoomCookies\Component\Joomcookies\Administrator\Service\Migration\PluginMigrator;
 use JoomCookies\Component\Joomcookies\Administrator\Service\SettingsStore;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
@@ -60,9 +59,8 @@ class Com_JoomcookiesInstallerScript implements InstallerScriptInterface
                 $this->ensureScanQueueTable();
                 $this->seedCategories();
                 $this->seedSettings();
-                PluginMigrator::run(false);
             } catch (\Throwable) {
-                // Seeding/migration can be retried from the dashboard.
+                // Seeding can be retried from the dashboard.
             }
         }
 

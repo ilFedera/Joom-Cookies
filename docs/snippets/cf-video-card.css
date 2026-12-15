@@ -1,0 +1,134 @@
+/* ==========================================
+   VIDEO CARD (.cf-video-gallery / .cf-video-card)
+   Da aggiungere al CSS personalizzato di YOOtheme, insieme a cf-video-card.js
+   ========================================== */
+
+/* Ogni video è una card; spazio tra un video e il successivo */
+.cf-video-gallery .jck-embed,
+.cf-video-gallery .uk-cover-container,
+.cf-video-gallery iframe {
+    border: 3px solid #efb923;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+}
+
+.cf-video-gallery .jck-embed + *,
+.cf-video-gallery > * + * {
+    margin-top: 24px;
+}
+
+.cf-video-gallery .jck-embed {
+    max-width: 100%;
+    background: #102238;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.cf-video-gallery .jck-embed:not(.jck-embed--active):hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 38px rgba(239, 185, 35, 0.3);
+}
+
+/* Poster duplicato di YOOtheme: già usato come sfondo della card */
+.cf-video-card__poster-used {
+    display: none !important;
+}
+
+/* Miniatura: leggero zoom e sfumatura scura in basso per leggere il titolo */
+.cf-video-card .jck-embed__thumbnail {
+    transition: transform .5s ease;
+}
+
+.cf-video-card:hover .jck-embed__thumbnail {
+    transform: scale(1.04);
+}
+
+.cf-video-card .jck-embed__surface {
+    padding: 0;
+}
+
+.cf-video-card .jck-embed__surface::after {
+    background: linear-gradient(to top, rgba(16, 34, 56, .88) 0%, rgba(16, 34, 56, .25) 55%, transparent 100%);
+}
+
+/* Layout interno: Play centrato, titolo e nota in basso */
+.cf-video-card .cf-video-card__panel {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    justify-content: center;
+    padding: 1rem 1.25rem;
+}
+
+.cf-video-card__play {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(3.5rem, 14cqw, 5rem);
+    height: clamp(3.5rem, 14cqw, 5rem);
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f7c73e 0%, #e5a712 100%);
+    color: #102238;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(239, 185, 35, .45);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.cf-video-card__play svg {
+    margin-left: 4px;
+}
+
+.cf-video-card__play:hover,
+.cf-video-card__play:focus-visible {
+    transform: scale(1.1);
+    box-shadow: 0 12px 32px rgba(239, 185, 35, .6);
+}
+
+.cf-video-card__play:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+/* Titolo in basso a sinistra */
+.cf-video-card .cf-video-card__title {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 2.6rem;
+    text-align: left;
+    color: #fff;
+    font-size: clamp(.95rem, 2.8cqw + .4rem, 1.35rem);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+/* Nota privacy discreta, una riga */
+.cf-video-card .cf-video-card__note {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: .8rem;
+    margin: 0;
+    text-align: left;
+    font-size: .75rem;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, .8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Card piccole (griglie): niente nota */
+@container jck-embed (max-width: 360px) {
+    .cf-video-card .cf-video-card__note { display: none; }
+    .cf-video-card .cf-video-card__title { bottom: .8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cf-video-gallery .jck-embed,
+    .cf-video-card .jck-embed__thumbnail,
+    .cf-video-card__play {
+        transition: none;
+    }
+}

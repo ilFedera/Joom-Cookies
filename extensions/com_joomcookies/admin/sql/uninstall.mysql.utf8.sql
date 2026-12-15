@@ -1,7 +1,6 @@
 DROP TABLE IF EXISTS `#__joomcookies_logs`;
 DROP TABLE IF EXISTS `#__joomcookies_scan_urls`;
 DROP TABLE IF EXISTS `#__joomcookies_scan_queue`;
-DROP TABLE IF EXISTS `#__joomcookies_migrations`;
 DROP TABLE IF EXISTS `#__joomcookies_findings`;
 DROP TABLE IF EXISTS `#__joomcookies_scans`;
 DROP TABLE IF EXISTS `#__joomcookies_services`;

@@ -1,6 +1,6 @@
 # JoomCookies
 
-Versione **2.2.19**: package con componente amministrativo `com_joomcookies` e plugin di sistema `plg_system_joomcookies`.
+Versione **2.2.21**: package con componente amministrativo `com_joomcookies` e plugin di sistema `plg_system_joomcookies`.
 
 Estensione Joomla 5 e Joomla 6 per la gestione del consenso cookie e il **blocco preventivo** dei servizi non essenziali. Il pacchetto è autonomo: non usa CookieYes, CMP commerciali, CDN o servizi esterni.
 
@@ -10,7 +10,7 @@ JoomCookies facilita gli adempimenti GDPR/ePrivacy. **Non dichiara una conformit
 
 Il file installabile è:
 
-`dist/pkg_joomcookies-2.2.19.zip`
+`dist/pkg_joomcookies-2.2.21.zip`
 
 Installa il componente **JoomCookies** e il plugin di sistema `System - JoomCookies`. Non modifica core, template, articoli, moduli o altre estensioni. In aggiornamento da V1 i parametri del plugin sono conservati e importati nel componente in modo idempotente.
 
@@ -23,7 +23,7 @@ Installa il componente **JoomCookies** e il plugin di sistema `System - JoomCook
 ## Installazione
 
 1. In amministrazione Joomla aprire **Sistema → Installazione → Estensioni**.
-2. Caricare `dist/pkg_joomcookies-2.2.19.zip`.
+2. Caricare `dist/pkg_joomcookies-2.2.21.zip`.
 3. Verificare che il plugin **Sistema - JoomCookies** sia abilitato e che il componente compaia in **Componenti → JoomCookies**.
 4. In **Componenti → JoomCookies** usare Panoramica, Scansione, Servizi, Banner e Testi. I parametri del plugin restano un fallback (origine configurazione: Auto / Componente / Plugin).
 5. In alternativa, **Sistema → Plugin**, cercare `JoomCookies` e configurare:

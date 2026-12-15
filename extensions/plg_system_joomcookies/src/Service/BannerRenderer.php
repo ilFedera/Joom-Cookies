@@ -90,7 +90,7 @@ final class BannerRenderer
             . $reopenButton
             . '<div class="jck-overlay" data-jck-overlay="1" hidden></div>'
             . '<section class="jck-banner jck-banner--' . $position . '" data-jck-banner="1" hidden'
-            . ' role="dialog" aria-modal="true" aria-labelledby="jck-banner-title" tabindex="-1">'
+            . ' role="dialog" aria-modal="' . ($position === 'modal' ? 'true' : 'false') . '" aria-labelledby="jck-banner-title" tabindex="-1">'
             . '<div class="jck-banner__inner">'
             . '<h2 id="jck-banner-title" class="jck-title">' . $title . '</h2>'
             . '<div class="jck-message">' . $message . '</div>'

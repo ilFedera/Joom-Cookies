@@ -31,7 +31,6 @@ class DiagnosticModel extends BaseDatabaseModel
             '#__joomcookies_services',
             '#__joomcookies_scans',
             '#__joomcookies_findings',
-            '#__joomcookies_migrations',
             '#__joomcookies_logs',
         ];
         $list = $db->getTableList();

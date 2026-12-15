@@ -7,7 +7,6 @@
 
 \defined('_JEXEC') or die;
 
-use JoomCookies\Component\Joomcookies\Administrator\Service\Migration\PluginMigrator;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
@@ -62,14 +61,6 @@ class Pkg_joomcookiesInstallerScript implements InstallerScriptInterface
         if (\in_array($type, ['install', 'update', 'discover_install'], true)) {
             $this->enablePlugin();
             $this->enableComponent();
-
-            try {
-                if (class_exists(PluginMigrator::class)) {
-                    PluginMigrator::run(false);
-                }
-            } catch (\Throwable) {
-                // Silent import of leftover plugin params; no admin UI.
-            }
         }
 
         return true;

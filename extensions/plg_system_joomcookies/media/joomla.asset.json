@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.joomla.org/schemas/json-schema/v1/web_assets.json",
   "name": "plg_system_joomcookies",
-  "version": "2.2.19",
+  "version": "2.2.21",
   "description": "JoomCookies frontend assets",
   "license": "GPL-2.0-or-later",
   "assets": [
@@ -9,7 +9,7 @@
       "name": "plg_system_joomcookies.core",
       "type": "style",
       "uri": "plg_system_joomcookies/css/joomcookies.css",
-      "version": "2.2.19",
+      "version": "2.2.21",
       "attributes": {
         "data-no-optimize": "1",
         "data-no-minify": "1"
@@ -19,7 +19,7 @@
       "name": "plg_system_joomcookies.core",
       "type": "script",
       "uri": "plg_system_joomcookies/js/joomcookies.js",
-      "version": "2.2.19",
+      "version": "2.2.21",
       "attributes": {
         "defer": false,
         "data-no-optimize": "1",

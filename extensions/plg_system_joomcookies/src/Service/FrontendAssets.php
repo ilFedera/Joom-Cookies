@@ -14,7 +14,7 @@ namespace JoomCookies\Plugin\System\Joomcookies\Service;
  */
 final class FrontendAssets
 {
-    public const VERSION = '2.2.19';
+    public const VERSION = '2.2.21';
 
     public static function version(): string
     {

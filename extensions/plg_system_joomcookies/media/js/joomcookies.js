@@ -478,9 +478,23 @@
     }
   }
 
-  function iframeFromPayload(payload) {
+  function withAutoplay(src) {
+    src = String(src || '');
+    try {
+      var url = new URL(src, document.baseURI || location.href);
+      url.searchParams.set('autoplay', '1');
+      url.searchParams.set('rel', '0');
+      url.searchParams.set('modestbranding', '1');
+      url.searchParams.set('playsinline', '1');
+      return url.toString();
+    } catch (e) {
+      return src + (src.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    }
+  }
+
+  function iframeFromPayload(payload, autoplay) {
     var iframe = document.createElement('iframe');
-    iframe.src = withoutAutoplay(payload.src);
+    iframe.src = autoplay ? withAutoplay(payload.src) : withoutAutoplay(payload.src);
     iframe.setAttribute('data-jck-managed', '1');
     iframe.setAttribute('title', payload.title || '');
     iframe.setAttribute('allowfullscreen', 'allowfullscreen');
@@ -550,12 +564,40 @@
     return endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&') + 'id=' + encodeURIComponent(videoId);
   }
 
-  function renderYoutubePlaceholder(node, videoId, title) {
+  function findSiblingPoster(embed) {
+    if (!embed || !embed.parentNode) {
+      return null;
+    }
+    var containers = [embed.parentNode];
+    if (embed.parentNode.parentNode && embed.parentNode.parentNode !== document.body && embed.parentNode.parentNode !== document.documentElement) {
+      var parentImgs = embed.parentNode.parentNode.querySelectorAll('.jck-embed[data-jck-embed="1"]');
+      if (parentImgs.length === 1) {
+        containers.push(embed.parentNode.parentNode);
+      }
+    }
+    for (var c = 0; c < containers.length; c += 1) {
+      var img = containers[c].querySelectorAll('img');
+      for (var i = 0; i < img.length; i += 1) {
+        var el = img[i];
+        if (embed.contains(el) || el.hasAttribute('data-jck-thumb')) {
+          continue;
+        }
+        var src = el.currentSrc || el.getAttribute('src') || el.getAttribute('data-src') || '';
+        if (src) {
+          return el;
+        }
+      }
+    }
+    return null;
+  }
+
+  function renderYoutubePlaceholder(node, videoId, title, posterUrl) {
     var texts = youtubeTexts();
+    var existing = parseEmbedPayload(node) || {};
     var payload = {
-      src: youtubePlayerSrc(videoId),
-      title: title || texts.title,
-      attrs: {},
+      src: existing.src || youtubePlayerSrc(videoId),
+      title: title || existing.title || texts.title,
+      attrs: existing.attrs || {},
       category: 'embeds',
       service: 'youtube',
       videoId: videoId
@@ -566,19 +608,63 @@
     node.setAttribute('data-jck-service', 'youtube');
     node.setAttribute('data-jck-iframe', JSON.stringify(payload));
     node.classList.add('jck-embed', 'jck-embed--youtube');
-    node.style.setProperty('--jck-ratio', '16 / 9');
+    if (!node.style.getPropertyValue('--jck-ratio')) {
+      node.style.setProperty('--jck-ratio', '16 / 9');
+    }
     node.setAttribute('role', 'group');
-    node.setAttribute('aria-label', title || texts.title);
-    var thumbnail = localThumbnailUrl(videoId);
+    node.setAttribute('aria-label', title || existing.title || texts.title);
+    var thumbnail = posterUrl || localThumbnailUrl(videoId);
     node.innerHTML = ''
       + '<div class="jck-embed__surface">'
-      + (thumbnail ? '<img class="jck-embed__thumbnail" src="' + thumbnail + '" alt="" loading="lazy" decoding="async">' : '')
+      + (thumbnail ? '<img class="jck-embed__thumbnail" data-jck-thumb="1" src="' + escapeAttr(thumbnail) + '" alt="" loading="lazy" decoding="async">' : '')
       + '<div class="jck-embed__panel">'
-      + '<button type="button" class="jck-youtube-play" data-jck-load-embed="1" aria-label="Riproduci video YouTube"><span aria-hidden="true"></span></button>'
-      + '<p class="jck-embed__title">' + (title || texts.title) + '</p>'
-      + '<p class="jck-embed__text">Attiva i cookie YouTube per riprodurre il video</p>'
+      + '<button type="button" class="jck-youtube-play" data-jck-load-embed="1" aria-label="' + escapeAttr(texts.load) + '"><span aria-hidden="true"></span></button>'
+      + '<p class="jck-embed__title">' + escapeHtml(title || existing.title || texts.title) + '</p>'
+      + '<p class="jck-embed__text">' + escapeHtml(texts.help) + '</p>'
       + '<div class="jck-embed__actions"></div></div></div>';
     refreshYoutubeActions(node);
+  }
+
+  function enhanceExistingEmbeds(rootNode) {
+    var scope = rootNode && rootNode.querySelectorAll ? rootNode : document;
+    var embeds = [];
+    if (rootNode && rootNode.nodeType === 1 && rootNode.hasAttribute && rootNode.hasAttribute('data-jck-embed')) {
+      embeds.push(rootNode);
+    }
+    if (scope.querySelectorAll) {
+      scope.querySelectorAll('.jck-embed[data-jck-embed="1"]').forEach(function (el) {
+        embeds.push(el);
+      });
+    }
+    embeds.forEach(function (embed) {
+      if (embed.getAttribute('data-jck-loaded') === '1' || embed.classList.contains('jck-embed--bg')) {
+        return;
+      }
+      var poster = findSiblingPoster(embed);
+      var posterSrc = '';
+      if (poster) {
+        posterSrc = poster.currentSrc || poster.getAttribute('src') || poster.getAttribute('data-src') || '';
+        var holder = poster.closest('picture') || poster;
+        holder.classList.add('jck-poster-hidden');
+        holder.setAttribute('data-jck-poster-hidden', '1');
+      }
+      var videoId = embed.getAttribute('data-jck-youtube') || '';
+      if (videoId && !embed.querySelector('.jck-youtube-play')) {
+        var data = parseEmbedPayload(embed) || {};
+        renderYoutubePlaceholder(embed, videoId, data.title || '', posterSrc);
+      } else if (posterSrc && !embed.querySelector('.jck-embed__thumbnail')) {
+        var surface = embed.querySelector('.jck-embed__surface');
+        if (surface) {
+          var img = document.createElement('img');
+          img.className = 'jck-embed__thumbnail';
+          img.src = posterSrc;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          surface.insertBefore(img, surface.firstChild);
+        }
+      }
+    });
   }
 
   function cfYoutubeTitle(card) {
@@ -669,6 +755,7 @@
         renderYoutubePlaceholder(host, videoId);
       });
       enhanceCfYoutubeCards(rootNode || document);
+      enhanceExistingEmbeds(rootNode || document);
       if (currentCategories().embeds) {
         hosts.forEach(function (host) {
           loadYoutubeIfAllowed(host);
@@ -706,7 +793,8 @@
             continue;
           }
           stripUnauthorizedAnalytics(node);
-          if ((node.classList && (node.classList.contains('youtube-player') || node.classList.contains('cf-youtube'))) || (node.querySelector && node.querySelector('.youtube-player, .cf-youtube'))) {
+          guardDynamicIframes(node);
+          if ((node.classList && (node.classList.contains('youtube-player') || node.classList.contains('cf-youtube') || node.classList.contains('jck-embed'))) || (node.querySelector && node.querySelector('.youtube-player, .cf-youtube, .jck-embed[data-jck-embed="1"]'))) {
             pending.push(node);
           }
         }
@@ -724,17 +812,121 @@
     }
   }
 
+  function hasReadyThumbnail(node) {
+    return !!(node && node.querySelector && node.querySelector('.jck-embed__thumbnail[src]:not([src=""])'));
+  }
+
   function loadYoutubeIfAllowed(node) {
     if (!node || !currentCategories().embeds) {
       return;
     }
     var target = node.hasAttribute('data-jck-embed') ? node : node.querySelector('[data-jck-embed="1"]');
     if (target && isYoutubeEmbed(target)) {
+      if (hasReadyThumbnail(target)) {
+        target.classList.add('jck-embed--ready');
+        return;
+      }
       loadEmbed(target);
     }
   }
 
-  function loadEmbed(node) {
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function escapeAttr(value) {
+    return escapeHtml(value);
+  }
+
+  // Hosts whose players must never load before "embeds" consent, even when
+  // the iframe is created at runtime (UIkit lightbox/modal, YOOtheme lazy loaders).
+  var VIDEO_HOST_RE = /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly|twitch\.tv|wistia\.net|wistia\.com)$/i;
+
+  function isVideoUrl(url) {
+    if (!url) {
+      return false;
+    }
+    try {
+      return VIDEO_HOST_RE.test(new URL(url, document.baseURI || location.href).hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isLightboxLink(link) {
+    return !!(link.closest('[uk-lightbox], [data-uk-lightbox], [uk-lightbox-items]')
+      || (link.hasAttribute('data-type') && /iframe|video/i.test(link.getAttribute('data-type') || ''))
+      || link.hasAttribute('data-caption') && link.closest('.uk-lightbox, [class*="lightbox"]'));
+  }
+
+  // Lightbox links to videos (YOOtheme Grid/Panel "Link > Lightbox") build the iframe on click.
+  function guardLightboxClick(event) {
+    if (!config || currentCategories().embeds || !event.target || !event.target.closest) {
+      return;
+    }
+    var link = event.target.closest('a[href]');
+    if (!link || !isVideoUrl(link.getAttribute('href')) || !isLightboxLink(link)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) {
+      event.stopImmediatePropagation();
+    }
+    openPreferences('embeds');
+  }
+
+  // Replace video iframes injected after page load while consent is missing.
+  function guardDynamicIframes(node) {
+    if (!config || currentCategories().embeds || !node || node.nodeType !== 1) {
+      return;
+    }
+    var frames = [];
+    if (node.tagName === 'IFRAME') {
+      frames.push(node);
+    } else if (node.querySelectorAll) {
+      frames = Array.prototype.slice.call(node.querySelectorAll('iframe'));
+    }
+    frames.forEach(function (frame) {
+      if (frame.getAttribute('data-jck-managed') === '1' || (frame.closest && frame.closest('.jck-embed, #joomcookies-root'))) {
+        return;
+      }
+      var src = frame.getAttribute('src') || frame.getAttribute('data-src') || '';
+      if (!isVideoUrl(src) || !frame.parentNode) {
+        return;
+      }
+      var texts = (config && config.texts) || {};
+      var holder = document.createElement('div');
+      var attrs = {};
+      ['width', 'height', 'class', 'id', 'allow', 'name', 'uk-responsive', 'uk-video', 'uk-cover'].forEach(function (name) {
+        if (frame.hasAttribute(name)) {
+          attrs[name] = frame.getAttribute(name);
+        }
+      });
+      var title = frame.getAttribute('title') || '';
+      var label = texts.embedBlocked || 'External content blocked';
+      holder.className = 'jck-embed jck-embed--generic' + (attrs['uk-cover'] !== undefined ? ' jck-embed--bg' : '');
+      holder.setAttribute('data-jck-embed', '1');
+      holder.setAttribute('data-jck-category', 'embeds');
+      holder.setAttribute('data-jck-service', 'video');
+      holder.setAttribute('data-jck-iframe', JSON.stringify({ src: src, title: title, attrs: attrs, category: 'embeds', service: 'video' }));
+      holder.setAttribute('role', 'group');
+      holder.setAttribute('aria-label', label);
+      if (attrs['uk-cover'] === undefined) {
+        holder.innerHTML = '<div class="jck-embed__surface"><div class="jck-embed__panel">'
+          + '<p class="jck-embed__title">' + escapeHtml(title || label) + '</p>'
+          + (texts.embedHelp ? '<p class="jck-embed__text">' + escapeHtml(texts.embedHelp) + '</p>' : '')
+          + '<div class="jck-embed__actions"><button type="button" class="jck-embed__button" data-jck-load-embed="1">'
+          + escapeHtml(texts.embedLoad || 'Load content') + '</button></div></div></div>';
+      }
+      frame.removeAttribute('src');
+      frame.parentNode.replaceChild(holder, frame);
+    });
+  }
+
+  function loadEmbed(node, userInitiated) {
     if (!node) {
       return;
     }
@@ -750,8 +942,9 @@
     if (!payload || !payload.src) {
       return;
     }
-    var iframe = iframeFromPayload(payload);
+    var iframe = iframeFromPayload(payload, !!(userInitiated && isYoutubeEmbed(node)));
     node.setAttribute('data-jck-loaded', '1');
+    node.classList.remove('jck-embed--ready');
     node.classList.add('jck-embed--active');
     node.innerHTML = '';
     node.appendChild(iframe);
@@ -763,9 +956,14 @@
     nodes.forEach(function (node) {
       var category = node.getAttribute('data-jck-category') || 'embeds';
       if (!categories[category]) {
+        node.classList.remove('jck-embed--ready');
         return;
       }
-      loadEmbed(node);
+      if (!onlyNode && isYoutubeEmbed(node) && hasReadyThumbnail(node)) {
+        node.classList.add('jck-embed--ready');
+        return;
+      }
+      loadEmbed(node, !!onlyNode);
     });
   }
 
@@ -790,11 +988,94 @@
     enhanceYoutubePlayers(document);
   }
 
+  function isRecaptchaProtectedForm(form) {
+    if (!form) {
+      return false;
+    }
+    if (form.querySelector('[data-jck-service^="recaptcha"], .g-recaptcha, [data-sitekey], [class*="recaptcha"], [id*="recaptcha"]')) {
+      return true;
+    }
+    var hasGlobalBlockedRecaptcha = !!document.querySelector('script[data-jck-service^="recaptcha"]');
+    if (!hasGlobalBlockedRecaptcha) {
+      return false;
+    }
+    if (form.matches('.convertforms form, form.convertforms, form[id*="cf"], .cf-form, [data-cf-form]')) {
+      return true;
+    }
+    var text = form.textContent || '';
+    return /protected by reCAPTCHA/i.test(text);
+  }
+
+  function findFormSubmitButton(form) {
+    return form.querySelector('button[type="submit"], input[type="submit"], .cf-btn, button.uk-button:not([data-jck-open-prefs]):not([data-jck-action])');
+  }
+
+  function syncRecaptchaForms(categories) {
+    var allowed = !!(categories && categories.embeds);
+    var texts = (config && config.texts) || {};
+    var btnLabel = texts.recaptchaUnlock || 'Attiva cookie reCAPTCHA per inviare';
+    var helpText = texts.embedHelp || 'Per inviare il modulo attiva i "Contenuti esterni" (Google reCAPTCHA) nelle preferenze cookie.';
+
+    document.querySelectorAll('form').forEach(function (form) {
+      if (!isRecaptchaProtectedForm(form)) {
+        return;
+      }
+      var submit = findFormSubmitButton(form);
+      if (!submit || !submit.parentNode) {
+        return;
+      }
+      var existing = form.querySelector('[data-jck-recaptcha-cta="1"]');
+      if (allowed) {
+        if (existing) {
+          existing.hidden = true;
+          existing.setAttribute('hidden', 'hidden');
+        }
+        submit.classList.remove('jck-submit-locked');
+        return;
+      }
+      if (!existing) {
+        var parent = submit.parentNode;
+        if (parent) {
+          parent.classList.add('jck-submit-row');
+        }
+        existing = document.createElement('div');
+        existing.className = 'jck-recaptcha-cta';
+        existing.setAttribute('data-jck-recaptcha-cta', '1');
+        existing.setAttribute('data-jck-consent-hint', 'embeds');
+        existing.innerHTML = ''
+          + '<button type="button" class="jck-recaptcha-cta__btn" data-jck-open-prefs="embeds">'
+          + escapeHtml(btnLabel)
+          + '</button>';
+        submit.insertAdjacentElement('afterend', existing);
+      }
+      existing.hidden = false;
+      existing.removeAttribute('hidden');
+      submit.classList.add('jck-submit-locked');
+    });
+  }
+
+  function guardRecaptchaSubmit(event) {
+    if (!config || currentCategories().embeds || !event.target) {
+      return;
+    }
+    var form = event.target.tagName === 'FORM' ? event.target : (event.target.closest && event.target.closest('form'));
+    if (!form || !isRecaptchaProtectedForm(form)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) {
+      event.stopImmediatePropagation();
+    }
+    openPreferences('embeds');
+  }
+
   function syncConsentHints(categories) {
     document.querySelectorAll('[data-jck-consent-hint]').forEach(function (node) {
       var category = node.getAttribute('data-jck-consent-hint');
       node.hidden = !!(categories && categories[category]);
     });
+    syncRecaptchaForms(categories);
   }
 
   function applyConsent(categories, options) {
@@ -869,7 +1150,8 @@
         closeDialogs(false);
       }
     }
-    if (!banner.hidden) {
+    // Only the centered modal banner traps focus; bottom/top/box banners must not block keyboard navigation.
+    if (!banner.hidden && banner.classList.contains('jck-banner--modal')) {
       trapFocus(banner, event);
     }
     if (!panel.hidden) {
@@ -908,17 +1190,25 @@
     document.addEventListener('click', function (event) {
       var opener = event.target.closest('[data-jck-open-prefs]');
       if (opener && !root.contains(opener)) {
-        fillToggles((readState() && readState().c) || categoriesFrom(null));
-        openDialog('panel');
+        var cat = opener.getAttribute('data-jck-open-prefs');
+        openPreferences(cat && cat !== '1' ? cat : '');
       }
       var loadBtn = event.target.closest('[data-jck-load-embed]');
       if (loadBtn) {
         event.preventDefault();
-        loadEmbed(loadBtn.closest('[data-jck-embed="1"]'));
+        loadEmbed(loadBtn.closest('[data-jck-embed="1"]'), true);
+        return;
+      }
+      var readyCard = event.target.closest('.jck-embed--ready[data-jck-embed="1"]');
+      if (readyCard) {
+        event.preventDefault();
+        loadEmbed(readyCard, true);
       }
     });
 
     document.addEventListener('keydown', onKey);
+    document.addEventListener('click', guardLightboxClick, true);
+    document.addEventListener('submit', guardRecaptchaSubmit, true);
   }
 
   function currentCategories() {
@@ -986,6 +1276,7 @@
       if (!state) {
         fillToggles(categoriesFrom(null));
         updateGoogleConsentMode(categoriesFrom(null));
+        syncConsentHints(categoriesFrom(null));
         openDialog('banner');
         document.dispatchEvent(new CustomEvent('joomcookies:ready', { detail: { categories: categoriesFrom(null), version: config.version } }));
         return;

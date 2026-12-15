@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use JoomCookies\Component\Joomcookies\Administrator\Service\Access\AccessGate;
-use JoomCookies\Component\Joomcookies\Administrator\Service\Migration\PluginMigration;
 use JoomCookies\Component\Joomcookies\Administrator\Service\Scan\CookieHeaderParser;
 use JoomCookies\Component\Joomcookies\Administrator\Service\Scan\FindingAggregator;
 use JoomCookies\Component\Joomcookies\Administrator\Service\Scan\HtmlAnalyzer;
@@ -83,20 +82,6 @@ assertTrue(AccessGate::validToken('abc', 'abc'), 'CSRF token match');
 assertTrue(!AccessGate::validToken('abc', 'xyz'), 'CSRF token mismatch');
 assertTrue(!AccessGate::validToken('', 'abc'), 'Empty CSRF token rejected');
 
-$plugin = ['consent_version' => '3', 'text_title' => 'From plugin', 'position' => 'modal', 'services' => [['id' => 'custom', 'name' => 'Custom', 'category' => 'statistics', 'match_type' => 'domain', 'match_value' => 'stats.example.test']]];
-$first  = PluginMigration::apply($plugin, []);
-assertTrue($first['consent_version'] === '3', 'Migration copies plugin consent version');
-assertTrue($first['text_title'] === 'From plugin', 'Migration copies plugin texts');
-assertTrue(!empty($first[PluginMigration::FLAG_KEY]['source_hash']), 'Migration stores source hash');
-assertTrue(!PluginMigration::shouldMigrate($first, $plugin), 'Second migration is skipped (idempotent)');
-$withBanner = PluginMigration::apply($plugin, ['position' => 'top', 'consent_version' => '']);
-assertTrue($withBanner['position'] === 'top', 'Existing component values are kept');
-assertTrue($withBanner['consent_version'] === '3', 'Empty component values are filled from plugin');
-$forced = PluginMigration::apply($plugin, ['position' => 'top'], true);
-assertTrue($forced['position'] === 'modal', 'Forced migration overwrites overlapping keys');
-$reversed = PluginMigration::reverse(['position' => 'box-left']);
-assertTrue($reversed['position'] === 'box-left', 'Rollback restores snapshot');
-
 $hit = ServiceCatalog::identify('https://www.googletagmanager.com/gtag/js?id=G-TEST');
 assertTrue($hit !== null && $hit['id'] === 'gtm' && $hit['category'] === 'statistics', 'Catalogue identifies GTM');
 $yooScan = ServiceCatalog::identify('/templates/yootheme/vendor/yootheme/theme-analytics/app/analytics.min.js');
@@ -153,7 +138,7 @@ assertTrue(str_contains($js, 'isOwnYoutubeNode'), 'Observer ignores JoomCookies 
 assertTrue(!str_contains($js, "document.querySelectorAll('[data-jck-youtube]').forEach(refreshYoutubeActions)"), 'Enhance does not refresh every YouTube node on each mutation');
 assertTrue(str_contains($js, 'JoomCookies: frontend init skipped'), 'Start errors are caught without breaking the page');
 assertTrue(str_contains($js, "renderYoutubePlaceholder(node, videoId, (payload && payload.title) || '')"), 'Revoked YouTube players restore placeholders');
-assertTrue(str_contains($js, 'jck-youtube-play') && str_contains($js, 'Riproduci video YouTube'), 'YouTube placeholder has an accessible dedicated Play control');
+assertTrue(str_contains($js, 'jck-youtube-play') && str_contains($js, 'escapeAttr(texts.load)'), 'YouTube placeholder has an accessible dedicated Play control');
 assertTrue(str_contains($js, 'openPreferences(category)') && str_contains($js, 'activateEmbeds(categories)'), 'Unconsented Play opens the relevant category and all YouTube players activate after consent');
 $surfaceAt = strpos($js, 'jck-embed__surface');
 $thumbnailAt = strpos($js, 'jck-embed__thumbnail');
@@ -171,8 +156,8 @@ assertTrue(str_contains($pluginSrc, 'FrontendAssets::protectionAttributes'), 'In
 $assetClass = file_get_contents(dirname(__DIR__) . '/extensions/plg_system_joomcookies/src/Service/FrontendAssets.php') ?: '';
 assertTrue(str_contains($assetClass, 'data-no-delay') && str_contains($assetClass, 'data-no-combine'), 'LiteSpeed delay/combine are opted out on JoomCookies assets');
 $assetJson = file_get_contents(dirname(__DIR__) . '/extensions/plg_system_joomcookies/media/joomla.asset.json') ?: '';
-assertTrue(str_contains($assetJson, '"2.2.19"') && str_contains($assetJson, 'data-no-delay'), 'WebAsset registry versions assets and skips LiteSpeed delay');
-assertTrue(\JoomCookies\Plugin\System\Joomcookies\Service\FrontendAssets::version() === '2.2.19', 'FrontendAssets version is 2.2.19');
+assertTrue(str_contains($assetJson, '"2.2.21"') && str_contains($assetJson, 'data-no-delay'), 'WebAsset registry versions assets and skips LiteSpeed delay');
+assertTrue(\JoomCookies\Plugin\System\Joomcookies\Service\FrontendAssets::version() === '2.2.21', 'FrontendAssets version is 2.2.21');
 
 $driver = new UnavailableBrowserScanDriver();
 assertTrue($driver->isAvailable() === false, 'Browser driver is not available');

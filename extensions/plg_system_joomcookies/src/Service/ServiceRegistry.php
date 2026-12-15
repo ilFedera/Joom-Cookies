@@ -92,6 +92,7 @@ final class ServiceRegistry
                 return [
                     'category' => $service['category'],
                     'id'       => $service['id'],
+                    'name'     => (string) ($service['name'] ?? $service['id']),
                 ];
             }
         }
@@ -227,6 +228,11 @@ final class ServiceRegistry
             ['id' => 'youtube-nocookie', 'name' => 'YouTube nocookie', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'youtube-nocookie.com', 'cookies' => ''],
             ['id' => 'youtu-be', 'name' => 'YouTube short', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'youtu.be', 'cookies' => ''],
             ['id' => 'vimeo', 'name' => 'Vimeo', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'player.vimeo.com', 'cookies' => ''],
+            ['id' => 'vimeo-com', 'name' => 'Vimeo', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'vimeo.com', 'cookies' => ''],
+            ['id' => 'dailymotion', 'name' => 'Dailymotion', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'dailymotion.com', 'cookies' => ''],
+            ['id' => 'twitch', 'name' => 'Twitch', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'twitch.tv', 'cookies' => ''],
+            ['id' => 'wistia', 'name' => 'Wistia', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'wistia.net', 'cookies' => ''],
+            ['id' => 'facebook-video', 'name' => 'Facebook video', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'url_contains', 'match_value' => 'facebook.com/plugins/video', 'cookies' => ''],
             ['id' => 'gmaps', 'name' => 'Google Maps embed', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'url_contains', 'match_value' => 'google.com/maps', 'cookies' => ''],
             ['id' => 'gmaps-api', 'name' => 'Google Maps API', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'maps.googleapis.com', 'cookies' => ''],
             ['id' => 'instagram', 'name' => 'Instagram embed', 'category' => ConsentState::CATEGORY_EMBEDS, 'match_type' => 'domain', 'match_value' => 'instagram.com', 'cookies' => ''],
